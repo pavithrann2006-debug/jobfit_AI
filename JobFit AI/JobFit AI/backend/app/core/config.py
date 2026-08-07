@@ -1,4 +1,3 @@
-import os
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -7,7 +6,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "jobfit_secret_key_super_secure_change_in_production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
-    DATABASE_URL: str = "sqlite:///./jobfit.db"
+    MONGODB_URL: str = "mongodb+srv://pavithrann2006_db_user:Narayanan2476@cluster0.j0drnkp.mongodb.net/"
+    MONGODB_DB_NAME: str = "jobfit"
     GEMINI_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     ENVIRONMENT: str = "development"

@@ -4,8 +4,8 @@ from contextlib import asynccontextmanager
 import logging
 
 from app.core.config import settings
-from app.db.session import engine
-from app.models import models
+from app.db.session import db, init_db
+from app.models.models import User
 from app.api import auth, resume, job_match, roadmap, ai_writer, interview, chat, github_linkedin, tracker, community, recruiter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s — %(name)s — %(levelname)s — %(message)s")
@@ -13,35 +13,29 @@ logger = logging.getLogger("jobfit")
 
 
 from app.core.security import get_password_hash
-from app.db.session import SessionLocal
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create all DB tables on startup
-    models.Base.metadata.create_all(bind=engine)
-    logger.info("✅ JobFit AI Backend started — Database tables created")
+    init_db()
+    logger.info("✅ JobFit AI Backend started — MongoDB initialized")
 
     # Seed demo user for instant app preview
-    db = SessionLocal()
     try:
-        demo = db.query(models.User).filter(models.User.email == "demo@jobfit.ai").first()
+        demo = db.query(User).filter(User.email == "demo@jobfit.ai").first()
         if not demo:
-            demo_user = models.User(
+            demo_user = User(
                 full_name="Alex Mercer",
                 email="demo@jobfit.ai",
                 hashed_password=get_password_hash("password123"),
                 target_role="Senior Full-Stack Engineer",
                 education="B.S. Computer Science",
-                skills="React, Node.js, Python, FastAPI, TypeScript, PostgreSQL, Docker"
+                skills="React, Node.js, Python, FastAPI, TypeScript, Docker"
             )
             db.add(demo_user)
-            db.commit()
             logger.info("🎉 Seeded demo user: demo@jobfit.ai / password123")
     except Exception as e:
         logger.error(f"Seeding error: {e}")
-    finally:
-        db.close()
 
     yield
     logger.info("👋 JobFit AI Backend shutting down")
