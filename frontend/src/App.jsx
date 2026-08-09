@@ -29,6 +29,19 @@ function ProtectedRoute({ children }) {
   return children
 }
 
+function PublicRoute({ children }) {
+  const { user } = useAuth()
+  if (user) {
+    return <Navigate to="/dashboard" replace />
+  }
+  return children
+}
+
+function HomeRedirect() {
+  const { user } = useAuth()
+  return <Navigate to={user ? '/dashboard' : '/login'} replace />
+}
+
 function MainLayout({ children }) {
   const [collapsed, setCollapsed] = useState(false)
   const { user } = useAuth()
@@ -109,8 +122,8 @@ export default function App() {
       <Router>
         <Routes>
           {/* Public Auth Routes */}
-          <Route path="/login" element={<AuthPage mode="login" />} />
-          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/login" element={<PublicRoute><AuthPage mode="login" /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><AuthPage mode="register" /></PublicRoute>} />
 
           {/* Protected Application Routes */}
           <Route path="/dashboard" element={<ProtectedRoute><MainLayout><Dashboard /></MainLayout></ProtectedRoute>} />
@@ -127,8 +140,8 @@ export default function App() {
           <Route path="/salary" element={<ProtectedRoute><MainLayout><SalaryInsights /></MainLayout></ProtectedRoute>} />
 
           {/* Fallback Redirection */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<HomeRedirect />} />
+          <Route path="*" element={<HomeRedirect />} />
         </Routes>
       </Router>
     </AuthProvider>
