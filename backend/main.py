@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import sys, os
 import logging
+# Ensure the directory containing the 'app' package is on PYTHONPATH
+sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 from app.core.config import settings
 from app.db.session import db, init_db
@@ -53,7 +56,7 @@ app = FastAPI(
 # CORS Middleware — allow frontend dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "https://resume-analyser-tau-ivory.vercel.app"],
+    allow_origins=["*"],  # Allow all origins (temporary for debugging)
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
