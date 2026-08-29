@@ -55,6 +55,19 @@ class ResumeResponse(BaseModel):
         from_attributes = True
 
 # --- Job Match Schemas ---
+
+# --- Role Attributes Schema ---
+class RoleAttributes(BaseModel):
+    location: Optional[List[str]] = None
+    seniority: Optional[List[str]] = None
+    salary_range: Optional[Dict[str, int]] = None
+    certifications: Optional[List[str]] = None
+    industry: Optional[List[str]] = None
+    employment_type: Optional[List[str]] = None
+    tech_stack: Optional[List[str]] = None
+    soft_skills: Optional[List[str]] = None
+    remote_option: Optional[bool] = None
+
 class JobMatchRequest(BaseModel):
     job_title: str
     company: Optional[str] = ""
@@ -68,6 +81,8 @@ class JobMatchResponse(BaseModel):
     matching_skills: List[str]
     missing_skills: List[str]
     breakdown: Dict[str, Any]
+    role_attributes: Optional[RoleAttributes] = None
+    attribute_breakdown: Optional[Dict[str, Any]] = None
 
 # --- AI Writing Schemas ---
 class BulletRewriteRequest(BaseModel):
@@ -111,6 +126,7 @@ class MockInterviewResponse(BaseModel):
 # --- Chat Schemas ---
 class ChatMessageRequest(BaseModel):
     message: str
+    history: List[Dict[str, str]] = []  # List of {'role': 'user'/'assistant', 'content': '...'}
 
 class ChatMessageResponse(BaseModel):
     reply: str
@@ -125,6 +141,15 @@ class ApplicationCreate(BaseModel):
     location: Optional[str] = ""
     applied_date: Optional[str] = ""
     notes: Optional[str] = ""
+
+class ApplicationUpdate(BaseModel):
+    company: Optional[str] = None
+    position: Optional[str] = None
+    status: Optional[str] = None
+    salary: Optional[str] = None
+    location: Optional[str] = None
+    applied_date: Optional[str] = None
+    notes: Optional[str] = None
 
 class ApplicationResponse(ApplicationCreate):
     id: int

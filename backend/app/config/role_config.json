@@ -1,0 +1,34 @@
+{
+  "software engineer": {
+    "skills": ["Python","FastAPI","Docker","Kubernetes","System Design","Java","Go","Git","Testing","AWS"],
+    "projects": [
+      {"name": "Microservices E-Commerce Platform","tech": ["Docker","Kubernetes","FastAPI","PostgreSQL"],"phase": "Projects","duration": "4 weeks"},
+      {"name": "Real-Time Chat Application","tech": ["WebSockets","Node.js","React","Redis"],"phase": "Advanced","duration": "2 weeks"}
+    ],
+    "certifications": ["AWS","Docker","Kubernetes"]
+  },
+  "data scientist": {
+    "skills": ["Python","R","SQL","Machine Learning","Data Pipeline","Spark","Deep Learning","Statistics","Data Visualization","AWS"],
+    "projects": [
+      {"name": "Customer Churn Prediction Dashboard","tech": ["Python","Scikit-learn","Streamlit","pandas"],"phase": "Advanced","duration": "3 weeks"},
+      {"name": "NLP Sentiment Analysis Tool","tech": ["HuggingFace","PyTorch","Gradio"],"phase": "Advanced","duration": "4 weeks"}
+    ],
+    "certifications": ["Machine Learning","AWS"]
+  },
+  "frontend developer": {
+    "skills": ["React","JavaScript","CSS","HTML","Three.js","TypeScript","Vue","Angular","Sass"],
+    "projects": [
+      {"name": "Portfolio Website with 3D Animations","tech": ["React","Three.js","GSAP","Tailwind CSS"],"phase": "Advanced","duration": "3 weeks"},
+      {"name": "Weather App with OpenWeather API","tech": ["React","Axios","Recharts"],"phase": "Beginner","duration": "1 week"}
+    ],
+    "certifications": ["React"]
+  },
+  "devops engineer": {
+    "skills": ["Docker","Kubernetes","Terraform","Prometheus","CI/CD","Ansible","AWS","Azure","GitOps","Grafana"],
+    "projects": [
+      {"name": "CI/CD Pipeline for Microservices","tech": ["GitHub Actions","Docker","Kubernetes","ArgoCD"],"phase": "Advanced","duration": "4 weeks"},
+      {"name": "Infrastructure as Code (IaC) Setup","tech": ["Terraform","AWS","Ansible","Prometheus"],"phase": "Advanced","duration": "3 weeks"}
+    ],
+    "certifications": ["AWS","Docker","Kubernetes"]
+  }
+}

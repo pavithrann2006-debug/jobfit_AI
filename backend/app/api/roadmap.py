@@ -17,6 +17,11 @@ def generate_roadmap(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    # Validate weeks parameter
+    allowed_weeks = [12, 16, 24]
+    if weeks not in allowed_weeks:
+        raise HTTPException(status_code=400, detail=f"Weeks must be one of {allowed_weeks}")
+
     # Get latest job match for missing skills
     latest_match = (
         db.query(JobMatchResult)

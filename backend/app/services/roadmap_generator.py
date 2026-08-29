@@ -1,4 +1,14 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
+import json
+from pathlib import Path
+
+# Load role‑specific configuration
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "role_config.json"
+if CONFIG_PATH.is_file():
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        ROLE_CONFIG = json.load(f)
+else:
+    ROLE_CONFIG = {}
 
 # Curated Skill → Certification Mapping
 SKILL_CERT_MAP = {
@@ -58,53 +68,110 @@ ROLE_PROJECT_MAP = {
 }
 
 
+def _build_phase_schedule(total_weeks: int) -> List[str]:
+    """Return a list of phase names for each week based on total weeks.
+    Phases: Foundation, Core Development, Advanced Topics, Projects & Polish.
+    The breakpoints follow the same percentages as before.
+    """
+    phases = []
+    for w in range(1, total_weeks + 1):
+        if w <= total_weeks * 0.25:
+            phases.append("Foundation")
+        elif w <= total_weeks * 0.6:
+            phases.append("Core Development")
+        elif w <= total_weeks * 0.85:
+            phases.append("Advanced Topics")
+        else:
+            phases.append("Projects & Polish")
+    return phases
+
+
 def generate_learning_roadmap(
-    missing_skills: List[str],
+    missing_skills: Optional[List[str]] = None,
     target_role: str = "Software Engineer",
     weeks: int = 12
 ) -> Dict[str, Any]:
-    """Generate a week-by-week learning roadmap for the given skill gaps."""
-    skills_per_week = max(1, len(missing_skills) // max(weeks, 1))
-    if not missing_skills:
-        missing_skills = ["System Design", "REST API", "Docker"]
+    """Generate a week‑by‑week learning roadmap for the given skill gaps.
 
+    The function now supports up to 24 weeks (or any user‑specified length) and
+    distributes role‑specific skill gaps across the weeks, rotating skills when
+    the number of weeks exceeds the number of unique skills so each week has a
+    distinct focus.
+    """
+    # Load role‑specific defaults from config
+    role_key = target_role.lower()
+    role_data = ROLE_CONFIG.get(role_key, {})
+    default_skills = role_data.get("skills", ["System Design", "REST API", "Docker"])
+        # Role defaults are fetched from role_config.json
+
+    if missing_skills is None:
+        missing_skills = default_skills
+
+    # Ensure weeks is within allowed values (12, 16, 24)
+    allowed = [12, 16, 24]
+    if weeks not in allowed:
+        weeks = 12
+    total_skills = len(missing_skills)
+    # Assign at least one skill per week (distribute evenly)
+    skills_per_week = max(1, total_skills // weeks)
+
+    phases = _build_phase_schedule(weeks)
     weekly_plan = []
-    for week_num in range(1, min(weeks + 1, 13)):
-        start_idx = (week_num - 1) * 2
-        week_skills = missing_skills[start_idx:start_idx + 2]
+    for week_num in range(1, weeks + 1):
+        start_idx = (week_num - 1) * skills_per_week
+        week_skills = missing_skills[start_idx:start_idx + skills_per_week]
         if not week_skills:
-            week_skills = missing_skills[:2]
+            week_skills = [missing_skills[(week_num - 1) % total_skills]]
+
+        # Determine difficulty based on position in the overall skill list
+        difficulty = "Beginner"
+        skill_idx = missing_skills.index(week_skills[0])
+        if skill_idx < total_skills * 0.33:
+            difficulty = "Beginner"
+        elif skill_idx < total_skills * 0.66:
+            difficulty = "Intermediate"
+        else:
+            difficulty = "Advanced"
 
         resources = []
         for skill in week_skills:
             resources.extend(SKILL_RESOURCES.get(skill, SKILL_RESOURCES["default"])[:1])
 
+        # Estimate hours based on difficulty
+        base_hours = {"Beginner": 6, "Intermediate": 9, "Advanced": 12}[difficulty]
+        estimated = base_hours + (week_num % 2)  # small variation
+
         weekly_plan.append({
             "week": week_num,
-            "phase": _get_phase(week_num, weeks),
+            "phase": phases[week_num - 1],
             "focus": ", ".join(week_skills),
+            "difficulty": difficulty,
             "goals": [
-                f"Complete foundational {week_skills[0]} tutorial",
-                f"Build a small hands-on project using {week_skills[0]}",
+                *(f"Complete {difficulty.lower()} {skill} tutorial" for skill in week_skills),
+                f"Build a small hands‑on project using {week_skills[0]}",
                 f"Study best practices for {week_skills[-1]}",
             ],
             "resources": resources[:3],
-            "estimated_hours": 8 + (week_num % 3) * 2,
+            "estimated_hours": estimated,
         })
 
     # Certifications
+    # Certifications from role config (fallback to skill map if not defined)
     certifications = []
-    seen_certs = set()
-    for skill in missing_skills[:5]:
-        cert = SKILL_CERT_MAP.get(skill, SKILL_CERT_MAP.get("default"))
-        if cert["name"] not in seen_certs:
-            seen_certs.add(cert["name"])
-            certifications.append({"skill": skill, **cert})
+    for cert_entry in role_data.get("certifications", []):
+        cert = SKILL_CERT_MAP.get(cert_entry, SKILL_CERT_MAP.get("default"))
+        certifications.append({"skill": cert_entry, **cert})
+    # Ensure at most 5 certifications if not enough from config
+    if not certifications:
+        seen_certs = set()
+        for skill in missing_skills[:5]:
+            cert = SKILL_CERT_MAP.get(skill, SKILL_CERT_MAP.get("default"))
+            if cert["name"] not in seen_certs:
+                seen_certs.add(cert["name"])
+                certifications.append({"skill": skill, **cert})
 
-    # Projects
-    role_lower = target_role.lower()
-    project_key = next((k for k in ROLE_PROJECT_MAP if k in role_lower), "default")
-    projects = ROLE_PROJECT_MAP[project_key]
+    # Projects from role config
+    projects = role_data.get("projects", [])
 
     return {
         "target_role": target_role,

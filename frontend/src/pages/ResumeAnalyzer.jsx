@@ -137,10 +137,26 @@ export default function ResumeAnalyzer() {
             <div className="card">
               <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary)' }}>👤 Extracted Information</h2>
               {parsed.name && <p style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)', marginBottom: 4 }}>{parsed.name}</p>}
-              {parsed.email && <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 2 }}>✉️ {parsed.email}</p>}
-              {parsed.phone && <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 2 }}>📞 {parsed.phone}</p>}
-              {parsed.linkedin && <p style={{ fontSize: '0.85rem', color: '#60a5fa', marginBottom: 2 }}>🔗 {parsed.linkedin}</p>}
-              {parsed.github && <p style={{ fontSize: '0.85rem', color: '#a78bfa', marginBottom: 12 }}>🐙 {parsed.github}</p>}
+              {parsed.email && (
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 2 }}>
+                  ✉️ <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${parsed.email}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{parsed.email}</a>
+                </p>
+              )}
+              {parsed.phone && (
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 2 }}>
+                  📞 {parsed.phone}
+                </p>
+              )}
+              {parsed.linkedin && (
+                <p style={{ fontSize: '0.85rem', color: '#60a5fa', marginBottom: 2 }}>
+                  🔗 <a href={parsed.linkedin.startsWith('http') ? parsed.linkedin : parsed.linkedin.includes('linkedin.com') ? `https://${parsed.linkedin}` : `https://www.linkedin.com/in/${parsed.linkedin}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{parsed.linkedin}</a>
+                </p>
+              )}
+              {parsed.github && (
+                <p style={{ fontSize: '0.85rem', color: '#a78bfa', marginBottom: 12 }}>
+                  🐙 <a href={parsed.github.startsWith('http') ? parsed.github : `https://github.com/${parsed.github}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{parsed.github}</a>
+                </p>
+              )}
 
               <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                 Skills Detected ({parsed.skills?.length || 0})

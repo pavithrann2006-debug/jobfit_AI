@@ -5,7 +5,7 @@ from typing import Dict, Any, List
 from app.db.session import get_db
 from app.api.auth import get_current_user
 from app.models.models import User, ApplicationTracker
-from app.schemas.schemas import ApplicationCreate, ApplicationResponse
+from app.schemas.schemas import ApplicationCreate, ApplicationUpdate, ApplicationResponse
 
 router = APIRouter()
 
@@ -65,7 +65,7 @@ def create_application(
 @router.put("/{app_id}", response_model=Dict[str, Any])
 def update_application(
     app_id: int,
-    data: dict,
+    data: ApplicationUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -73,9 +73,13 @@ def update_application(
     if not app:
         raise HTTPException(status_code=404, detail="Application not found")
 
-    for field in ["company", "position", "status", "salary", "location", "applied_date", "notes"]:
-        if field in data:
-            setattr(app, field, data[field])
+    update_data = data.dict(exclude_unset=True)
+    if "status" in update_data and update_data["status"] not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail=f"Status must be one of: {', '.join(VALID_STATUSES)}")
+
+    for field, value in update_data.items():
+        setattr(app, field, value)
+        
     db.commit()
     db.refresh(app)
     return {"id": app.id, "company": app.company, "position": app.position, "status": app.status,

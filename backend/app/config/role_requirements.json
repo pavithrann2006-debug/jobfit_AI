@@ -1,0 +1,79 @@
+{
+  "Software Engineer": {
+    "location": ["Remote", "USA", "Europe"],
+    "seniority": ["Junior", "Mid", "Senior", "Lead"],
+    "salary_range": {"min": 60000, "max": 200000},
+    "certifications": ["AWS Certified Solutions Architect", "Google Cloud Professional"],
+    "industry": ["FinTech", "HealthTech", "E‑commerce"],
+    "employment_type": ["Full‑time", "Contract"],
+    "tech_stack": ["Python", "JavaScript", "Node.js", "React", "Docker", "Kubernetes"],
+    "soft_skills": ["Communication", "Problem Solving", "Teamwork"],
+    "remote_option": true
+  },
+  "Data Scientist": {
+    "location": ["Remote", "USA", "Canada"],
+    "seniority": ["Junior", "Mid", "Senior"],
+    "salary_range": {"min": 70000, "max": 210000},
+    "certifications": ["TensorFlow Developer", "AWS Machine Learning"],
+    "industry": ["AI", "Healthcare", "Finance"],
+    "employment_type": ["Full‑time"],
+    "tech_stack": ["Python", "R", "SQL", "TensorFlow", "PyTorch", "Spark"],
+    "soft_skills": ["Analytical Thinking", "Storytelling", "Collaboration"],
+    "remote_option": true
+  },
+  "Product Manager": {
+    "location": ["Remote", "USA", "UK"],
+    "seniority": ["Associate", "Mid", "Senior"],
+    "salary_range": {"min": 80000, "max": 180000},
+    "certifications": ["PMI‑ACP", "CSPO"],
+    "industry": ["SaaS", "FinTech", "E‑commerce"],
+    "employment_type": ["Full‑time"],
+    "tech_stack": ["Jira", "Confluence", "SQL", "Analytics"],
+    "soft_skills": ["Leadership", "Stakeholder Management", "Strategic Thinking"],
+    "remote_option": true
+  },
+  "UX Designer": {
+    "location": ["Remote", "USA", "Europe"],
+    "seniority": ["Junior", "Mid", "Senior"],
+    "salary_range": {"min": 50000, "max": 130000},
+    "certifications": ["NN/g UX Certification"],
+    "industry": ["Tech", "Media", "E‑commerce"],
+    "employment_type": ["Full‑time", "Contract"],
+    "tech_stack": ["Figma", "Sketch", "Adobe XD", "UserTesting"],
+    "soft_skills": ["Empathy", "Creativity", "Collaboration"],
+    "remote_option": true
+  },
+  "DevOps Engineer": {
+    "location": ["Remote", "USA", "Europe"],
+    "seniority": ["Mid", "Senior", "Lead"],
+    "salary_range": {"min": 90000, "max": 200000},
+    "certifications": ["AWS Certified DevOps Engineer", "Docker Certified Associate"],
+    "industry": ["Cloud", "FinTech", "Gaming"],
+    "employment_type": ["Full‑time"],
+    "tech_stack": ["AWS", "Azure", "Kubernetes", "Terraform", "Jenkins"],
+    "soft_skills": ["Automation Mindset", "Problem Solving", "Collaboration"],
+    "remote_option": true
+  },
+  "QA Engineer": {
+    "location": ["Remote", "USA", "Europe"],
+    "seniority": ["Junior", "Mid", "Senior"],
+    "salary_range": {"min": 60000, "max": 120000},
+    "certifications": ["ISTQB", "CSTP"],
+    "industry": ["Software", "Hardware", "Automotive"],
+    "employment_type": ["Full‑time", "Contract"],
+    "tech_stack": ["Selenium", "Cypress", "JMeter", "Postman"],
+    "soft_skills": ["Attention to Detail", "Analytical Thinking", "Communication"],
+    "remote_option": true
+  },
+  "Business Analyst": {
+    "location": ["Remote", "USA", "Canada"],
+    "seniority": ["Associate", "Mid", "Senior"],
+    "salary_range": {"min": 70000, "max": 150000},
+    "certifications": ["CBAP", "PMI‑PBA"],
+    "industry": ["Finance", "Healthcare", "Consulting"],
+    "employment_type": ["Full‑time"],
+    "tech_stack": ["SQL", "Excel", "PowerBI", "Tableau"],
+    "soft_skills": ["Requirement Elicitation", "Stakeholder Management", "Critical Thinking"],
+    "remote_option": true
+  }
+}

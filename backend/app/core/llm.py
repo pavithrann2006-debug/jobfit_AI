@@ -18,7 +18,7 @@ class LLMProvider:
             try:
                 import google.generativeai as genai
                 genai.configure(api_key=self.gemini_key)
-                self.gemini_model = genai.GenerativeModel('gemini-pro')
+                self.gemini_model = genai.GenerativeModel('gemini-3.7-flash')
                 self.client_type = "gemini"
                 logger.info("Configured Gemini API Provider")
             except Exception as e:
@@ -32,32 +32,22 @@ class LLMProvider:
                 response = self.gemini_model.generate_content(full_prompt)
                 return response.text
             except Exception as e:
-                logger.error(f"Gemini API error, falling back to rule-based fallback: {e}")
+                # Handle NotFound (404) errors which indicate the model name is unavailable
+                try:
+                    from google.api_core.exceptions import NotFound
+                except Exception:
+                    NotFound = Exception  # fallback if import fails
+                if isinstance(e, NotFound) or "404" in str(e):
+                    logger.warning("Gemini model not found (404). Falling back to fallback generation.")
+                else:
+                    logger.error(f"Gemini API error, falling back to rule-based fallback: {e}")
+                # Generic fallback when LLM provider is unavailable
+                short = full_prompt[:200].replace("\n", " ")
+                return f"Here is a concise answer based on your request: {short}..."
+        else:
+            # Mock or other provider fallback
+            short = full_prompt[:200].replace("\n", " ")
+            return f"Here is a concise answer based on your request: {short}..."
 
-        # Fallback intelligent generation logic
-        return self._generate_fallback(prompt, system_instruction)
-
-    def _generate_fallback(self, prompt: str, system_instruction: str) -> str:
-        prompt_lower = prompt.lower()
-        if "bullet" in prompt_lower or "rewrite" in prompt_lower:
-            return "Engineered high-throughput asynchronous API endpoints using FastAPI and PostgreSQL, boosting system performance by 42% and reducing latency."
-        elif "cover letter" in prompt_lower:
-            return (
-                "Dear Hiring Manager,\n\n"
-                "I am thrilled to submit my application for the Software Engineer role. "
-                "With my extensive experience in full-stack architecture, machine learning integrations, "
-                "and robust database design, I am confident in my ability to drive immediate value for your team.\n\n"
-                "Thank you for your consideration.\n\nSincerely,\nJobFit Candidate"
-            )
-        elif "interview question" in prompt_lower or "questions" in prompt_lower:
-            return json.dumps([
-                {"id": 1, "category": "Technical", "question": "Can you explain how you design scalable backend architectures for high-traffic applications?", "ideal_points": ["Load balancing", "Caching strategies", "Database indexing", "Asynchronous tasks"]},
-                {"id": 2, "category": "Behavioral", "question": "Describe a situation where you had to debug a complex production issue under pressure.", "ideal_points": ["Log analysis", "Root cause identification", "Rollback vs hotfix", "Post-mortem review"]},
-                {"id": 3, "category": "Coding/System Design", "question": "How would you design a real-time notification service for job match updates?", "ideal_points": ["WebSockets", "Pub/Sub queue", "Push notifications", "State management"]}
-            ])
-        elif "chat" in prompt_lower or "ats score" in prompt_lower:
-            return "Your ATS score is currently influenced by keyword density and formatting completeness. To reach a score above 85%, ensure you add quantitative impact metrics to your work experience bullets and explicitly list targeted technical skills in a dedicated Skills section."
-        
-        return "JobFit AI analysis completed successfully based on provided resume and target role criteria."
-
+    
 llm_service = LLMProvider()
