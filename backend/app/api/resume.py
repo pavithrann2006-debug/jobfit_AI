@@ -1,9 +1,9 @@
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
 from app.db.session import get_db
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, get_current_user_optional
 from app.models.models import User, Resume
 from app.services.resume_parser import (
     parse_resume_text, extract_text_from_pdf, extract_text_from_docx
@@ -16,7 +16,7 @@ router = APIRouter()
 async def upload_resume(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     allowed_types = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
     content_type = file.content_type or ""
@@ -73,8 +73,16 @@ E-Commerce Microservices Platform
     parsed = parse_resume_text(raw_text)
 
     # Persist to DB
+    user_id = 1
+    if current_user:
+        user_id = current_user.id
+    else:
+        demo = db.query(User).filter(User.email == "demo@jobfit.ai").first()
+        if demo:
+            user_id = demo.id
+
     db_resume = Resume(
-        user_id=current_user.id,
+        user_id=user_id,
         filename=file.filename or "uploaded_resume",
         raw_text=raw_text[:50000],
         parsed_json=parsed,
