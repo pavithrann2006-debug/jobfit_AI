@@ -77,6 +77,9 @@ app.include_router(community.router, prefix=f"{API_PREFIX}/community", tags=["Co
 app.include_router(recruiter.router, prefix=f"{API_PREFIX}/recruiter", tags=["Recruiter Tools"])
 
 
+from app.core.llm import llm_service
+
+
 @app.get("/", tags=["Health"])
 def health_check():
     return {
@@ -89,5 +92,10 @@ def health_check():
 
 
 @app.get("/api/v1/health", tags=["Health"])
-def api_health():
-    return {"status": "healthy", "api_version": "v1"}
+async def api_health():
+    llm_info = await llm_service.get_status()
+    return {
+        "status": "healthy",
+        "api_version": "v1",
+        "llm_status": llm_info
+    }

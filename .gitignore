@@ -4,15 +4,21 @@ __pycache__/
 *.pyo
 *.pyd
 *.env
+*.env.*
 *.venv/
 .env
+.env.*
 .venv
+*.db
+*.sqlite
+*.sqlite3
 
 # Node / Frontend
 node_modules/
 dist/
 build/
 .vite/
+.env.local
 
 # VS Code
 .vscode/
@@ -20,3 +26,4 @@ build/
 # OS files
 .DS_Store
 Thumbs.db
+

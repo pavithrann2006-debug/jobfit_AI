@@ -1,14 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
-from typing import Dict, Any, List
-import re
-import io
+from typing import Dict, Any, List, Optional
+import json
 
 from app.db.session import get_db
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.services.resume_parser import extract_text_from_pdf, parse_resume_text
 from app.services.job_matcher import compute_match_score
+from app.core.llm import llm_service
 
 router = APIRouter()
 
@@ -17,7 +17,7 @@ router = APIRouter()
 async def rank_candidates(
     job_description: str,
     files: List[UploadFile] = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     if len(files) > 100:
         raise HTTPException(status_code=400, detail="Maximum 100 resumes allowed per batch")
@@ -64,23 +64,35 @@ async def rank_candidates(
     for i, c in enumerate(candidates):
         c["rank"] = i + 1
 
+    # AI Recruiter Briefing
+    top_candidates_summary = ", ".join([f"{c['candidate_name']} ({c['match_percentage']}%)" for c in candidates[:3]])
+    ai_prompt = f"""
+As a Lead Technical Recruiter, summarize the applicant pool for this role:
+Job Description: {job_description[:400]}
+Top Applicants: {top_candidates_summary or 'None'}
+
+Provide a 2-sentence executive hiring recommendation and the key differentiating factor to look for.
+"""
+    ai_verdict = await llm_service.generate_text(ai_prompt, system_instruction="You are a senior tech talent executive.")
+
     return {
         "total_candidates": len(candidates),
         "job_description_preview": job_description[:200] + "..." if len(job_description) > 200 else job_description,
         "ranked_candidates": candidates,
         "top_candidate": candidates[0] if candidates else None,
+        "ai_recruiter_verdict": ai_verdict.strip(),
     }
 
 
 @router.get("/salary-estimate", response_model=Dict[str, Any])
-def estimate_salary(
+async def estimate_salary(
     role: str = "Software Engineer",
     experience_years: int = 3,
     skills: str = "Python,React,AWS",
     location: str = "United States",
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    """Rule-based salary estimation based on role, skills, and experience."""
+    """Rule-based and AI-enhanced salary estimation based on role, skills, and experience."""
     skill_list = [s.strip() for s in skills.split(",")]
 
     base_ranges = {
@@ -92,6 +104,7 @@ def estimate_salary(
         "machine learning engineer": (95000, 210000),
         "product manager": (90000, 200000),
         "data analyst": (55000, 120000),
+        "data engineer": (85000, 185000),
         "default": (60000, 150000),
     }
 
@@ -117,6 +130,12 @@ def estimate_salary(
     est_max = int((base_max + premium_bonus) * exp_multiplier * loc_multiplier)
     est_mid = (est_min + est_max) // 2
 
+    # AI compensation insight
+    ai_prompt = f"""
+Provide 2 brief bullet points of market compensation advice and negotiation leverage for a {role} with {experience_years} years of experience in {location} skilled in {skills}.
+"""
+    ai_insights = await llm_service.generate_text(ai_prompt, system_instruction="You are a compensation consultant.")
+
     return {
         "role": role,
         "experience_years": experience_years,
@@ -124,5 +143,7 @@ def estimate_salary(
         "salary_range": {"min": est_min, "max": est_max, "median": est_mid},
         "currency": "USD" if location_multipliers.get(location.lower(), 1.0) > 0.5 else "Local",
         "premium_skills_detected": [s for s in skill_list if s in premium_skills],
-        "note": "Estimate based on role, experience level, premium skills, and location. Check Glassdoor/Levels.fyi for current market data.",
+        "ai_market_advice": ai_insights.strip(),
+        "note": "Estimate based on role, experience level, premium skills, and location benchmarks.",
     }
+

@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 from app.db.session import get_db
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, get_current_user_optional
 from app.models.models import User, ApplicationTracker
 from app.schemas.schemas import ApplicationCreate, ApplicationUpdate, ApplicationResponse
 
@@ -15,9 +15,10 @@ VALID_STATUSES = ["Applied", "Interview Scheduled", "Offer Received", "Rejected"
 @router.get("/", response_model=List[Dict[str, Any]])
 def list_applications(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    apps = db.query(ApplicationTracker).filter(ApplicationTracker.user_id == current_user.id).order_by(ApplicationTracker.id.desc()).all()
+    user_id = current_user.id if current_user else 1
+    apps = db.query(ApplicationTracker).filter(ApplicationTracker.user_id == user_id).order_by(ApplicationTracker.id.desc()).all()
     return [
         {
             "id": a.id,
@@ -38,13 +39,14 @@ def list_applications(
 def create_application(
     data: ApplicationCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     if data.status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Status must be one of: {', '.join(VALID_STATUSES)}")
 
+    user_id = current_user.id if current_user else 1
     app = ApplicationTracker(
-        user_id=current_user.id,
+        user_id=user_id,
         company=data.company,
         position=data.position,
         status=data.status,
@@ -67,9 +69,10 @@ def update_application(
     app_id: int,
     data: ApplicationUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    app = db.query(ApplicationTracker).filter(ApplicationTracker.id == app_id, ApplicationTracker.user_id == current_user.id).first()
+    user_id = current_user.id if current_user else 1
+    app = db.query(ApplicationTracker).filter(ApplicationTracker.id == app_id, ApplicationTracker.user_id == user_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="Application not found")
 
@@ -91,9 +94,10 @@ def update_application(
 def delete_application(
     app_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    app = db.query(ApplicationTracker).filter(ApplicationTracker.id == app_id, ApplicationTracker.user_id == current_user.id).first()
+    user_id = current_user.id if current_user else 1
+    app = db.query(ApplicationTracker).filter(ApplicationTracker.id == app_id, ApplicationTracker.user_id == user_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="Application not found")
     db.delete(app)
@@ -104,10 +108,12 @@ def delete_application(
 @router.get("/stats", response_model=Dict[str, Any])
 def get_tracker_stats(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    apps = db.query(ApplicationTracker).filter(ApplicationTracker.user_id == current_user.id).all()
+    user_id = current_user.id if current_user else 1
+    apps = db.query(ApplicationTracker).filter(ApplicationTracker.user_id == user_id).all()
     stats = {"total": len(apps)}
     for status in VALID_STATUSES:
         stats[status.lower().replace(" ", "_")] = len([a for a in apps if a.status == status])
     return stats
+

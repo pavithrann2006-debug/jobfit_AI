@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
+import json
+import urllib.request
+import re
 
 from app.db.session import get_db
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.core.llm import llm_service
-import re
 
 router = APIRouter()
 
@@ -14,16 +16,13 @@ router = APIRouter()
 @router.post("/github", response_model=Dict[str, Any])
 async def analyze_github(
     request: Dict[str, str],
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     github_username = request.get("github_username", "").strip()
     if not github_username:
         raise HTTPException(status_code=400, detail="GitHub username is required")
 
     # Fetch public GitHub user data
-    import urllib.request
-    import json
-
     try:
         url = f"https://api.github.com/users/{github_username}"
         req = urllib.request.Request(url, headers={"User-Agent": "JobFit-AI/1.0"})
@@ -57,21 +56,44 @@ async def analyze_github(
 
     total_score = repo_score + star_score + follower_score + bio_score + diversity_score
 
-    suggestions = []
-    if public_repos < 10:
-        suggestions.append("Add more public repositories to demonstrate breadth")
-    if total_stars < 10:
-        suggestions.append("Work on trending projects to gain community stars")
-    if not bio or len(bio) < 30:
-        suggestions.append("Add a compelling GitHub bio with your specialization")
-    if len(languages) < 3:
-        suggestions.append("Contribute to projects in multiple tech stacks")
-    suggestions.append("Add comprehensive README files to your top 5 repositories")
-    suggestions.append("Pin your 6 best repositories on your GitHub profile")
+    # AI Developer Portfolio Assessment
+    ai_prompt = f"""
+Analyze this developer's GitHub portfolio metrics:
+Username: {github_username}
+Bio: {bio}
+Public Repos: {public_repos}
+Stars: {total_stars}
+Top Languages: {', '.join(languages)}
+
+Provide a JSON object with:
+1. "ai_portfolio_summary": 2-sentence evaluation of portfolio strength for tech hiring
+2. "suggestions": array of 4 high-impact, specific improvements to attract recruiters and open-source contributors
+
+Respond ONLY with valid JSON.
+"""
+    try:
+        raw_ai = await llm_service.generate_text(ai_prompt, system_instruction="You are a senior tech recruiter and open-source maintainer.")
+        clean_ai = raw_ai.strip()
+        if "```" in clean_ai:
+            clean_ai = clean_ai.split("```")[1]
+            if clean_ai.startswith("json"):
+                clean_ai = clean_ai[4:]
+        ai_data = json.loads(clean_ai.strip())
+        suggestions = ai_data.get("suggestions", [])
+        ai_summary = ai_data.get("ai_portfolio_summary", "")
+    except Exception:
+        ai_summary = f"Solid developer portfolio showing practical experience with {', '.join(languages[:3])}."
+        suggestions = [
+            "Add detailed README files with architecture diagrams and live demo links",
+            "Pin top 6 repositories highlighting full-stack projects",
+            "Contribute to active open-source projects in your tech stack",
+            "Showcase end-to-end CI/CD and unit testing workflows"
+        ]
 
     return {
         "username": github_username,
         "github_score": round(total_score, 1),
+        "ai_portfolio_summary": ai_summary,
         "breakdown": {
             "repositories": {"count": public_repos, "score": repo_score},
             "stars": {"count": total_stars, "score": star_score},
@@ -87,7 +109,7 @@ async def analyze_github(
 @router.post("/linkedin", response_model=Dict[str, Any])
 async def analyze_linkedin(
     request: Dict[str, str],
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     profile_text = request.get("profile_text", "").strip()
     if not profile_text:
@@ -105,11 +127,14 @@ LinkedIn Profile Text:
 Respond ONLY with a JSON object with keys: total_score, breakdown (object with keys: headline, summary, experience, skills, connections), suggestions (array of 5 strings).
 """
 
-    raw = await llm_service.generate_text(prompt)
+    raw = await llm_service.generate_text(prompt, system_instruction="You are an expert LinkedIn personal branding strategist. Return JSON only.")
     try:
-        import json
-        clean = raw.strip().strip("```json").strip("```").strip()
-        data = json.loads(clean)
+        clean = raw.strip()
+        if "```" in clean:
+            clean = clean.split("```")[1]
+            if clean.startswith("json"):
+                clean = clean[4:]
+        data = json.loads(clean.strip())
     except Exception:
         word_count = len(profile_text.split())
         has_headline = len(profile_text.split('\n')[0]) > 20 if profile_text else False
@@ -131,3 +156,4 @@ Respond ONLY with a JSON object with keys: total_score, breakdown (object with k
         "breakdown": data.get("breakdown", {}),
         "suggestions": data.get("suggestions", []),
     }
+
