@@ -80,6 +80,8 @@ export const aiWriterAPI = {
 export const interviewAPI = {
   generateQuestions: (data) =>
     api.post("/interview/questions", data),
+  evaluateAnswer: (data) =>
+    api.post("/interview/evaluate-answer", data),
   submitInterview: (data) =>
     api.post("/interview/submit", data),
   history: () => api.get("/interview/history"),

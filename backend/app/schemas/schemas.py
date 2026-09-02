@@ -105,8 +105,11 @@ class CoverLetterResponse(BaseModel):
 
 # --- Interview Schemas ---
 class InterviewQuestionRequest(BaseModel):
-    target_role: str
+    target_role: str = "Software Engineer"
     experience_level: Optional[str] = "Mid-Level"
+    company: Optional[str] = "All Big Tech"
+    category: Optional[str] = "All"
+    question_count: Optional[int] = 6
 
 class MockInterviewSubmit(BaseModel):
     target_role: str

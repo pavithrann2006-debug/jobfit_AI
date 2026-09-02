@@ -209,6 +209,9 @@ class LearningRoadmap(MongoModel):
         "id",
         "user_id",
         "target_role",
+        "total_weeks",
+        "skill_gaps_json",
+        "strategy",
         "weeks_json",
         "certifications_json",
         "projects_json",
@@ -222,15 +225,21 @@ class LearningRoadmap(MongoModel):
         weeks_json: dict,
         certifications_json: Optional[dict] = None,
         projects_json: Optional[dict] = None,
+        skill_gaps_json: Optional[list] = None,
+        strategy: Optional[str] = "",
+        total_weeks: Optional[int] = 12,
         created_at: Optional[datetime] = None,
         id: Optional[int] = None,
     ):
         self.id = id
         self.user_id = user_id
         self.target_role = target_role
+        self.total_weeks = total_weeks or 12
+        self.skill_gaps_json = skill_gaps_json or []
+        self.strategy = strategy or ""
         self.weeks_json = weeks_json
-        self.certifications_json = certifications_json or {}
-        self.projects_json = projects_json or {}
+        self.certifications_json = certifications_json or []
+        self.projects_json = projects_json or []
         self.created_at = created_at or datetime.now(timezone.utc)
 
 

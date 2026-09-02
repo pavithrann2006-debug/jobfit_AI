@@ -78,9 +78,18 @@ Respond ONLY with valid JSON.
         raw_ai = await llm_service.generate_text(ai_prompt, system_instruction="You are an expert technical recruiter and hiring manager. Output valid JSON only.")
         clean_ai = raw_ai.strip()
         if "```" in clean_ai:
-            clean_ai = clean_ai.split("```")[1]
-            if clean_ai.startswith("json"):
-                clean_ai = clean_ai[4:]
+            parts = clean_ai.split("```")
+            for part in parts:
+                p = part.strip()
+                if p.startswith("json"):
+                    p = p[4:].strip()
+                if p.startswith("{") and p.endswith("}"):
+                    clean_ai = p
+                    break
+        start_idx = clean_ai.find("{")
+        end_idx = clean_ai.rfind("}")
+        if start_idx != -1 and end_idx != -1:
+            clean_ai = clean_ai[start_idx:end_idx + 1]
         ai_insights = json.loads(clean_ai.strip())
     except Exception:
         ai_insights = {
